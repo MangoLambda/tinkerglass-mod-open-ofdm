@@ -1252,17 +1252,21 @@ def enc_va_vmpyxp(va: int | str, vb: int | str, vd: int | str, conj: bool = True
     Computes 16 packed int16 complex products across both units:
       - `conj=True` : `viD[j] = (viA[j] * conj(viB[j])) >> shift(vps0)`
       - `conj=False`: `viD[j] = (viA[j] * viB[j]) >> shift(vps0)`
+
+    The additional vi10, vi0, vo1 conjugate form was measured on N3
+    at vps0=0. Other output-register combinations remain unverified.
     """
     a, b, d = resolve_vreg(va), resolve_vreg(vb), resolve_vreg(vd)
-    if not (a < 12 and b < 12 and d < 12):
-        raise ValueError(f"VA.vmpyxp{{8op}} verified on vi0..vi11, got ({va}, {vb}, {vd})")
+    n3_vo1 = conj and (a, b, d) == (10, 0, 13)
+    if not (a < 12 and b < 12 and d < 12) and not n3_vo1:
+        raise ValueError(f"Unverified VA.vmpyxp{{8op}} registers ({va}, {vb}, {vd}), conj={conj}")
     op0 = 0xD6A8 | (a >> 1)
     op1 = ((a & 1) << 15) | (b << 8) | (0x10 if conj else 0x00) | d
     return [op0, op1, 0x38E0]
 
 
 def enc_va_vmpyxp_conj(va: int | str, vb: int | str, vd: int | str) -> list[int]:
-    """`VA.vmpyxp{8op,conj} viA[0], viB[0], viD[0]`."""
+    """Encode VA.vmpyxp{8op,conj} with the register limits of enc_va_vmpyxp."""
     return enc_va_vmpyxp(va, vb, vd, conj=True)
 
 
